@@ -1,0 +1,71 @@
+# Mihomo 默认配置（本地运行策略）
+# 安装时会与此配置合并：用户订阅中的 proxies / proxy-groups / rules / 高级 DNS 策略会保留
+
+mixed-port: 7890
+socks-port: 7891
+port: 7892
+allow-lan: true
+mode: rule
+log-level: info
+ipv6: false
+
+# 外部控制面板（部署完成后请务必修改 secret 默认密码；若部署在公网主机建议改为 127.0.0.1:9090 并配合 SSH 隧道访问）
+external-controller: "0.0.0.0:9090"
+external-ui: /etc/mihomo/ui
+secret: "mihomo2024"
+
+# DNS 配置
+# 注意：Ubuntu 默认由 systemd-resolved 占用 53 端口，监听 1053 可避免端口冲突；
+# TUN 模式下会通过下方 tun.dns-hijack 自动劫持并接管所有 DNS 请求
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  # 用于解析下方 DoT/DoH 上游 DNS 域名
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - 223.5.5.5
+    - 114.114.114.114
+    - tls://dns.alidns.com
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "*.localhost"
+    - "*.arpa"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "time.windows.com"
+    - "+.pool.ntp.org"
+    - "*.msftconnecttest.com"
+    - "*.msftncsi.com"
+    - "captive.apple.com"
+    - "connectivitycheck.gstatic.com"
+
+# TUN 模式
+tun:
+  enable: true
+  stack: mixed
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+  auto-route: true
+  auto-detect-interface: true
+
+# 流量嗅探
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
